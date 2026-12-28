@@ -140,7 +140,7 @@ export default function App() {
 
   // Real-Time WebSocket Telemetry Stream (PRD F7)
   useEffect(() => {
-    if (!token) return;
+    if (!token || !WS_URL) return;
     let ws: WebSocket | null = null;
     let reconnectTimer: any = null;
     let isUnmounted = false;

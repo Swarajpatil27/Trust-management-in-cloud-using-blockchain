@@ -28,9 +28,15 @@ class ChainService:
     """
 
     def __init__(self):
-        self.w3 = Web3(Web3.HTTPProvider(settings.BLOCKCHAIN_RPC_URL, request_kwargs={"timeout": 5}))
+        self.rpc_url = settings.BLOCKCHAIN_RPC_URL
+        self.w3 = (
+            Web3(Web3.HTTPProvider(self.rpc_url, request_kwargs={"timeout": 5}))
+            if self.rpc_url
+            else None
+        )
         self.contract = None
         self.contract_address = None
+        self.chain_id = None
         self.abi = []
         self.simulated_block = 100
         self._sim_files = {}
@@ -40,30 +46,55 @@ class ChainService:
         self.reload_contract()
 
     def reload_contract(self) -> bool:
+        # In production without an explicit RPC URL, stay cleanly in simulator mode
+        # and never expose or attempt to connect to a local Hardhat contract address.
+        if not self.rpc_url or self.w3 is None:
+            self.contract = None
+            self.contract_address = None
+            self.chain_id = None
+            return False
+
         try:
+            abi = []
+            deployed_address = settings.CONTRACT_ADDRESS
             if settings.DEPLOYMENT_JSON_PATH.exists():
                 data = json.loads(settings.DEPLOYMENT_JSON_PATH.read_text(encoding="utf-8"))
-                self.contract_address = Web3.to_checksum_address(data["contractAddress"])
-                self.abi = data["abi"]
-                if self.w3.is_connected():
-                    code = self.w3.eth.get_code(self.contract_address)
-                    if code and len(code) > 2:
-                        self.contract = self.w3.eth.contract(
-                            address=self.contract_address, abi=self.abi
-                        )
-                        return True
+                abi = data.get("abi", [])
+                if not deployed_address and not settings.IS_PRODUCTION:
+                    deployed_address = data.get("contractAddress", "")
+
+            if not deployed_address or not abi:
+                self.contract = None
+                self.contract_address = None
+                self.chain_id = None
+                return False
+
+            self.contract_address = Web3.to_checksum_address(deployed_address)
+            self.abi = abi
+            if self.w3.is_connected():
+                code = self.w3.eth.get_code(self.contract_address)
+                if code and len(code) > 2:
+                    self.contract = self.w3.eth.contract(
+                        address=self.contract_address, abi=self.abi
+                    )
+                    self.chain_id = int(self.w3.eth.chain_id)
+                    return True
         except Exception as exc:
             logger.debug("Contract reload notice: %s", exc)
         self.contract = None
+        self.chain_id = None
         return False
 
     def is_live_chain(self) -> bool:
+        if not self.rpc_url or self.w3 is None:
+            return False
         if self.contract is not None:
             try:
                 self.w3.eth.block_number
                 return True
             except Exception:
                 self.contract = None
+                self.chain_id = None
         return self.reload_contract()
 
     @staticmethod

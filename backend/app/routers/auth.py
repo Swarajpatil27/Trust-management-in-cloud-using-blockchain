@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from eth_account import Account
 
+from ..config import settings
 from ..database import get_db
 from ..models import User, TrustScore
 from ..schemas import (
@@ -45,7 +46,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Invalid role; choose owner, consumer, or admin")
 
     user_count = db.query(User).count()
-    if user_count < len(HARDHAT_ACCOUNTS):
+    if not settings.IS_PRODUCTION and user_count < len(HARDHAT_ACCOUNTS):
         wallet_addr, wallet_pk = HARDHAT_ACCOUNTS[user_count]
     else:
         acct = Account.create()

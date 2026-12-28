@@ -7,6 +7,7 @@ import {
   Printer,
   Sliders,
   Users,
+  Shield,
 } from "lucide-react";
 import { UserProfile, shortHash, tierBadgeClass } from "../types";
 

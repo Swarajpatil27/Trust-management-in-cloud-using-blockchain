@@ -1,5 +1,23 @@
-export const API_BASE_URL = "http://localhost:8000";
-export const WS_URL = "ws://localhost:8000/ws";
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+
+export const API_BASE_URL =
+  rawApiBase || (import.meta.env.DEV ? "http://localhost:8000" : "");
+
+function deriveWsUrl(apiBase: string): string {
+  const explicitWs = (import.meta.env.VITE_WS_URL || "").trim().replace(/\/+$/, "");
+  if (explicitWs) return explicitWs;
+  if (apiBase) {
+    if (apiBase.startsWith("https://")) {
+      return apiBase.replace(/^https:\/\//, "wss://") + "/ws";
+    }
+    if (apiBase.startsWith("http://")) {
+      return apiBase.replace(/^http:\/\//, "ws://") + "/ws";
+    }
+  }
+  return import.meta.env.DEV ? "ws://localhost:8000/ws" : "";
+}
+
+export const WS_URL = deriveWsUrl(API_BASE_URL);
 
 export interface UserProfile {
   id: number;

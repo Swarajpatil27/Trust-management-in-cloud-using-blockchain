@@ -32,3 +32,6 @@ cache/
 
 # Logs
 *.log
+
+# Uploaded encrypted files and test data
+backend/s3_storage/

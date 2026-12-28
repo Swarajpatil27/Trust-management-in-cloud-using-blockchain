@@ -24,6 +24,10 @@ class StorageService:
         self._init_s3()
 
     def _init_s3(self):
+        if not settings.S3_ENDPOINT_URL:
+            self.s3_online = False
+            logger.info("S3_ENDPOINT_URL not configured; using local encrypted bucket store.")
+            return
         try:
             fast_cfg = Config(
                 connect_timeout=1,

@@ -23,6 +23,10 @@ class RealtimeManager:
         self._init_redis()
 
     def _init_redis(self):
+        if not settings.REDIS_URL:
+            self.redis_client = None
+            logger.info("REDIS_URL not configured; using in-process WebSocket broadcast.")
+            return
         try:
             self.redis_client = redis.Redis.from_url(
                 settings.REDIS_URL, decode_responses=True, socket_connect_timeout=2

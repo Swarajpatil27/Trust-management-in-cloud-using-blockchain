@@ -51,7 +51,11 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center gap-2">
               <span className="font-bold text-base tracking-tight text-white">TrustCloud</span>
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-mono text-slate-300">
-                {systemHealth?.blockchain_connected ? "EVM Chain #31337" : "EVM Simulator"}
+                {systemHealth?.blockchain_connected
+                  ? systemHealth?.chain_id
+                    ? `EVM Chain #${systemHealth.chain_id}`
+                    : "EVM Live"
+                  : "EVM Simulator"}
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border ${
@@ -69,7 +73,10 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </div>
             <div className="text-[11px] text-slate-400 font-mono">
-              Contract: {shortHash(systemHealth?.contract_address || "0x5FbDB2315678afecb367f032d93F642f64180aa3")}
+              Contract:{" "}
+              {systemHealth?.contract_address
+                ? shortHash(systemHealth.contract_address)
+                : "Simulator Mode"}
             </div>
           </div>
         </div>

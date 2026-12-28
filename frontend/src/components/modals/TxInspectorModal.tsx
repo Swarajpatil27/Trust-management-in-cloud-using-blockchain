@@ -36,7 +36,7 @@ export const TxInspectorModal: React.FC<TxInspectorModalProps> = ({
           <div>
             <span className="text-slate-500">Contract Address: </span>
             <span className="text-indigo-300">
-              {contractAddress || "0x5FbDB2315678afecb367f032d93F642f64180aa3"}
+              {contractAddress || "Simulated EVM (Not Deployed On-Chain)"}
             </span>
           </div>
           {txData.sha256_hash && (

@@ -26,10 +26,26 @@ app = FastAPI(
     description="Encrypted Cloud Storage with On-Chain Access Control & Dynamic Beta Reputation Trust Engine",
 )
 
+def _parse_cors_origins() -> list[str]:
+    if settings.CORS_ORIGINS:
+        return [o.strip().rstrip("/") for o in settings.CORS_ORIGINS.split(",") if o.strip()]
+    if settings.IS_PRODUCTION:
+        return []
+    return [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
+
+cors_origins = _parse_cors_origins()
+allow_wildcard = cors_origins == ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_credentials=not allow_wildcard,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -48,9 +64,12 @@ def on_startup():
 
 @app.get("/health", tags=["System Health"])
 def health_check(db: Session = Depends(get_db)):
+    live_chain = chain_service.is_live_chain()
     return {
         "status": "healthy",
-        "blockchain_connected": chain_service.is_live_chain(),
+        "blockchain_connected": live_chain,
+        "blockchain_mode": "on-chain" if live_chain else "simulated-evm",
+        "chain_id": chain_service.chain_id,
         "contract_address": chain_service.contract_address,
         "s3_bucket": storage_service.bucket_name,
         "s3_online": storage_service.s3_online,

@@ -363,8 +363,8 @@ def seed_initial_data():
                 db.add(SystemSetting(key=k, value=v))
         db.commit()
 
-        # Seed default users if empty
-        if db.query(User).count() == 0:
+        # Seed default demo users only when explicitly enabled (disabled in production)
+        if settings.SEED_DEMO_USERS and db.query(User).count() == 0:
             demo_users = [
                 {
                     "email": "admin@trustcloud.io",
